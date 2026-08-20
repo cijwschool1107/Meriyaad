@@ -11,24 +11,39 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@v4
 
+      - name: Check ZIP file
+        run: |
+          ls -la
+          test -f MeriYaad_GitHub_Ready.zip
+
       - name: Extract Android project
         run: |
+          rm -rf project
           mkdir project
           unzip -q MeriYaad_GitHub_Ready.zip -d project
 
       - name: Find Gradle project
         run: |
-          PROJECT_DIR=$(dirname "$(find "$GITHUB_WORKSPACE/project" -name gradlew -type f | head -1)")
+          PROJECT_DIR=$(find "$GITHUB_WORKSPACE/project" -type f -name "gradlew" -print -quit | xargs -r dirname)
+          
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: gradlew नहीं मिला"
+            find "$GITHUB_WORKSPACE/project" -maxdepth 4 -type f | head -100
+            exit 1
+          fi
+
           echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project मिला: $PROJECT_DIR"
 
       - name: Build APK
         run: |
           chmod +x "$PROJECT_DIR/gradlew"
           cd "$PROJECT_DIR"
-          ./gradlew assembleDebug
+          ./gradlew assembleDebug --stacktrace
 
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
           name: MeriYaad-APK
-          path: ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
+          path: |
+            ${{ env.PROJECT_DIR }}/app/build/outputs/apk/debug/app-debug.apk
