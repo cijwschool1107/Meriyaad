@@ -1,59 +1,20 @@
-name: Build MeriYaad APK
-
-on:
-  workflow_dispatch:
-
-jobs:
-  build:
-    runs-on: ubuntu-latest
-
-    steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
-
-      - name: Setup Java
-        uses: actions/setup-java@v4
-        with:
-          distribution: temurin
-          java-version: '17'
-
-      - name: Extract Android project
-        shell: bash
-        run: |
-          rm -rf project
-          mkdir -p project
-
-          unzip -q MeriYaad_GitHub_Ready.zip -d project
-
-          echo "Extracted files:"
-          find project -maxdepth 4 -type f | head -100
-
       - name: Find Android project
         shell: bash
         run: |
-          PROJECT_DIR=$(find "$GITHUB_WORKSPACE/project" -name "gradlew" -type f -print -quit | xargs -r dirname)
+          PROJECT_DIR="$GITHUB_WORKSPACE/project/MeriYaad"
 
-          if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: gradlew नहीं मिला"
-            echo "Available folders:"
-            find "$GITHUB_WORKSPACE/project" -maxdepth 5 -type d
+          echo "Android project:"
+          echo "$PROJECT_DIR"
+
+          if [ ! -d "$PROJECT_DIR" ]; then
+            echo "ERROR: MeriYaad folder नहीं मिला"
+            find "$GITHUB_WORKSPACE/project" -maxdepth 3 -type d
             exit 1
           fi
 
-          echo "Android project मिला:"
-          echo "$PROJECT_DIR"
-
-          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
-
-      - name: Check Android project
-        shell: bash
-        run: |
-          echo "PROJECT_DIR=$PROJECT_DIR"
-          echo "Files:"
-          ls -la "$PROJECT_DIR"
-
           if [ ! -f "$PROJECT_DIR/settings.gradle.kts" ] && [ ! -f "$PROJECT_DIR/settings.gradle" ]; then
             echo "ERROR: settings.gradle नहीं मिला"
+            find "$PROJECT_DIR" -maxdepth 3 -type f
             exit 1
           fi
 
@@ -63,31 +24,4 @@ jobs:
             exit 1
           fi
 
-      - name: Build APK
-        shell: bash
-        run: |
-          cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew assembleDebug --stacktrace
-
-      - name: Find APK
-        shell: bash
-        run: |
-          APK_PATH=$(find "$PROJECT_DIR/app/build/outputs/apk" -name "*.apk" -type f -print -quit)
-
-          if [ -z "$APK_PATH" ]; then
-            echo "ERROR: APK नहीं बनी"
-            find "$PROJECT_DIR/app/build" -type f 2>/dev/null | head -100
-            exit 1
-          fi
-
-          echo "APK मिली:"
-          echo "$APK_PATH"
-
-          echo "APK_PATH=$APK_PATH" >> "$GITHUB_ENV"
-
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: MeriYaad-APK
-          path: ${{ env.APK_PATH }}
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
