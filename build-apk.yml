@@ -1,0 +1,27 @@
+      - name: Find Android project
+        shell: bash
+        run: |
+          PROJECT_DIR="$GITHUB_WORKSPACE/project/MeriYaad"
+
+          echo "Android project:"
+          echo "$PROJECT_DIR"
+
+          if [ ! -d "$PROJECT_DIR" ]; then
+            echo "ERROR: MeriYaad folder नहीं मिला"
+            find "$GITHUB_WORKSPACE/project" -maxdepth 3 -type d
+            exit 1
+          fi
+
+          if [ ! -f "$PROJECT_DIR/settings.gradle.kts" ] && [ ! -f "$PROJECT_DIR/settings.gradle" ]; then
+            echo "ERROR: settings.gradle नहीं मिला"
+            find "$PROJECT_DIR" -maxdepth 3 -type f
+            exit 1
+          fi
+
+          if [ ! -d "$PROJECT_DIR/app" ]; then
+            echo "ERROR: app folder नहीं मिला"
+            find "$PROJECT_DIR" -maxdepth 3 -type d
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
